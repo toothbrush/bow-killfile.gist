@@ -3,7 +3,7 @@
 // @namespace    https://github.com/toothbrush/bow-killfile.gist
 // @updateURL    https://raw.githubusercontent.com/toothbrush/bow-killfile.gist/main/BOW-killfile.user.js
 // @downloadURL  https://raw.githubusercontent.com/toothbrush/bow-killfile.gist/main/BOW-killfile.user.js
-// @version      0.82
+// @version      0.83
 // @description  block trolls
 // @author       toothbrush
 // @match        https://news.ycombinator.com/item*
@@ -131,15 +131,66 @@ function rebuildHideStyle() {
         document.head.appendChild(hideStyleEl);
     }
     const selectors = [];
+    const killed = new Set();
     [].forEach.call(document.getElementsByClassName("athing"), function (thing) {
         const maybeUser = thing.querySelectorAll(".comhead " + USER_LINK);
         if (maybeUser.length === 1 && thing.id) {
             const username = maybeUser[0].textContent;
+            if (!effectiveSet.has(username)) return;
             // CSS-escape the numeric id (https://mothereff.in/css-escapes)
-            if (effectiveSet.has(username)) selectors.push(`#\\3${thing.id.charAt(0)} ${thing.id.slice(1)}`);
+            selectors.push(`#\\3${thing.id.charAt(0)} ${thing.id.slice(1)}`);
+            killed.add(thing);
         }
     });
-    hideStyleEl.textContent = selectors.length ? selectors.join(",\n") + " { display: none !important; }" : "";
+    const css = selectors.length ? selectors.join(",\n") + " { display: none !important; }" : "";
+    if (hideStyleEl.textContent !== css) hideStyleEl.textContent = css;
+    restub(killed);
+}
+
+/* ---------- short comments: one tappable stub per run ---------- */
+
+const shortRows = new WeakSet();
+const shownRows = new WeakSet();   // tapped open, until reload
+
+function setMark(row, mark) {
+    if (row.getAttribute("data-bow") === mark) return;
+    if (mark) row.setAttribute("data-bow", mark); else row.removeAttribute("data-bow");
+}
+
+function showRun(run) {
+    run.forEach(function (row) { shownRows.add(row); });
+    rebuildHideStyle();
+}
+
+// The stub sits inside the run's first row, so HN's own collapse takes it too.
+function stubRun(run) {
+    const head = run[0];
+    let stub = head.querySelector(".bow-stub");
+    if (!stub) {
+        stub = document.createElement("span");
+        stub.className = "bow-stub";
+        stub.setAttribute("role", "button");
+        stub.addEventListener("click", function () { showRun(stub.bowRun); });
+        head.querySelector("td.default").appendChild(stub);
+    }
+    stub.bowRun = run;
+    const label = `⋯ ${run.length} short`;
+    if (stub.textContent !== label) stub.textContent = label;
+    run.forEach(function (row, i) { setMark(row, i ? "tail" : "head"); });
+}
+
+// A run is consecutive hidden short comments at any depth. Killfiled rows
+// neither break nor join one. Writes only what changed: the observer below
+// calls back here.
+function restub(killed) {
+    let run = [];
+    [].forEach.call(document.getElementsByClassName("athing"), function (row) {
+        if (killed.has(row)) { setMark(row, null); return; }
+        if (shortRows.has(row) && !shownRows.has(row)) { run.push(row); return; }
+        setMark(row, null);
+        if (run.length) { stubRun(run); run = []; }
+    });
+    if (run.length) stubRun(run);
 }
 
 /* ---------- mute buttons (write devices only) ---------- */
@@ -227,6 +278,14 @@ GM_addStyle(`table.comment-tree .comment a { display: inline !important; max-wid
 GM_addStyle(`.comment, .commtext, .comhead, .title, .subtext, .toptext, .pagetop { overflow-wrap: anywhere; }`);
 GM_addStyle(`pre { max-width: 100% !important; }`);
 
+/* ---------- short-comment stubs ---------- */
+
+GM_addStyle(`tr[data-bow=tail] { display: none !important; }`);
+GM_addStyle(`tr[data-bow=head] td.default > :not(.bow-stub) { display: none !important; }`);
+GM_addStyle(`tr[data-bow=head] td.votelinks { visibility: hidden; }`);
+GM_addStyle(`.bow-stub { display: none; color: #828282; font-size: 8pt; cursor: pointer; }`);
+GM_addStyle(`tr[data-bow=head] .bow-stub { display: inline; }`);
+
 (function styleHeader() {
     const header = getElementByXpath('//*[@id="hnmain"]/tbody/tr/td');
     if (header) header.classList.add("wrapper");
@@ -236,7 +295,7 @@ GM_addStyle(`pre { max-width: 100% !important; }`);
     if (anotherHeader) anotherHeader.classList.add("wrapper");
 })();
 
-/* ---------- one-time static hides: tweets + boring front-page topics ---------- */
+/* ---------- one-time static pass: tweets + boring front-page topics ---------- */
 
 const boring_topics = [
     "musk",
@@ -245,12 +304,11 @@ const boring_topics = [
 
 // textContent throughout: innerText forces a layout per read.
 (function staticHides() {
-    const tweets = [];
     [].forEach.call(document.getElementsByClassName("athing"), function (thing) {
         const comment_text = thing.getElementsByClassName("commtext");
         if (comment_text.length === 1) {
             const comment = comment_text[0].textContent;
-            if (comment.length < 160 && thing.id) tweets.push(`#\\3${thing.id.charAt(0)} ${thing.id.slice(1)}`); // it's a tweet!
+            if (comment.length < 160 && thing.querySelector("td.default")) shortRows.add(thing); // it's a tweet!
         }
 
         if (window.location.href === "https://news.ycombinator.com/news") {
@@ -269,8 +327,7 @@ const boring_topics = [
             }
         }
     });
-    // One rule for all: each inserted rule restyles the whole page.
-    if (tweets.length) GM_addStyle(`${tweets.join(",\n")} { background: red !important; display: none !important; }`);
+    rebuildHideStyle();   // stubs now, before the killfile lands
 })();
 
 /* ---------- boot ---------- */

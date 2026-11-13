@@ -3,7 +3,7 @@
 // @namespace    https://github.com/toothbrush/bow-killfile.gist
 // @updateURL    https://raw.githubusercontent.com/toothbrush/bow-killfile.gist/main/BOW-killfile.user.js
 // @downloadURL  https://raw.githubusercontent.com/toothbrush/bow-killfile.gist/main/BOW-killfile.user.js
-// @version      0.83
+// @version      0.84
 // @description  block trolls
 // @author       toothbrush
 // @match        https://news.ycombinator.com/item*
@@ -181,10 +181,11 @@ function stubRun(run) {
 
 // A run is consecutive hidden short comments at any depth. Killfiled rows
 // neither break nor join one. Writes only what changed: the observer below
-// calls back here.
+// calls back here. A static list: each stub inserted would make a live
+// collection walk the page again.
 function restub(killed) {
     let run = [];
-    [].forEach.call(document.getElementsByClassName("athing"), function (row) {
+    document.querySelectorAll(".athing").forEach(function (row) {
         if (killed.has(row)) { setMark(row, null); return; }
         if (shortRows.has(row) && !shownRows.has(row)) { run.push(row); return; }
         setMark(row, null);
@@ -370,11 +371,13 @@ function mutationHandler() {
     }, false);
     let txtNode;
     while ((txtNode = txtWalker.nextNode())) {
-        let oldTxt = txtNode.nodeValue;
+        const oldTxt = txtNode.nodeValue;
+        let newTxt = oldTxt;
         for (let K = 0; K < replaceArry.length; K++) {
-            oldTxt = oldTxt.replace(replaceArry[K][0], replaceArry[K][1]);
+            newTxt = newTxt.replace(replaceArry[K][0], replaceArry[K][1]);
         }
-        txtNode.nodeValue = oldTxt;
+        // An unchanged write still dirties the node's layout.
+        if (newTxt !== oldTxt) txtNode.nodeValue = newTxt;
     }
 }
 

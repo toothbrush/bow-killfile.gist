@@ -3,7 +3,7 @@
 // @namespace    https://github.com/toothbrush/bow-killfile.gist
 // @updateURL    https://raw.githubusercontent.com/toothbrush/bow-killfile.gist/main/BOW-killfile.user.js
 // @downloadURL  https://raw.githubusercontent.com/toothbrush/bow-killfile.gist/main/BOW-killfile.user.js
-// @version      0.80
+// @version      0.81
 // @description  block trolls
 // @author       toothbrush
 // @match        https://news.ycombinator.com/item*
@@ -131,7 +131,7 @@ function rebuildHideStyle() {
     [].forEach.call(document.getElementsByClassName("athing"), function (thing) {
         const maybeUser = thing.getElementsByClassName("hnuser");
         if (maybeUser.length === 1 && thing.id) {
-            const username = maybeUser[0].innerText || maybeUser[0].textContent;
+            const username = maybeUser[0].textContent;
             // CSS-escape the numeric id (https://mothereff.in/css-escapes)
             if (effectiveSet.has(username)) selectors.push(`#\\3${thing.id.charAt(0)} ${thing.id.slice(1)}`);
         }
@@ -146,7 +146,7 @@ function addMuteButtons() {
     [].forEach.call(document.getElementsByClassName("hnuser"), function (el) {
         if (el.getAttribute("data-bow-mute")) return;
         el.setAttribute("data-bow-mute", "1");
-        const username = el.innerText || el.textContent;
+        const username = el.textContent;
 
         let node = el, commentId = null;
         while (node && node !== document.body) {
@@ -240,20 +240,20 @@ const boring_topics = [
     "twitter",
 ];
 
+// textContent throughout: innerText forces a layout per read.
 (function staticHides() {
+    const tweets = [];
     [].forEach.call(document.getElementsByClassName("athing"), function (thing) {
         const comment_text = thing.getElementsByClassName("commtext");
         if (comment_text.length === 1) {
-            const comment = (comment_text[0].innerText || comment_text[0].textContent);
-            if (comment.length < 160 && thing.id) { // it's a tweet!
-                GM_addStyle(`#\\3${thing.id.charAt(0)} ${thing.id.slice(1)} { background: red !important; display: none !important; }`);
-            }
+            const comment = comment_text[0].textContent;
+            if (comment.length < 160 && thing.id) tweets.push(`#\\3${thing.id.charAt(0)} ${thing.id.slice(1)}`); // it's a tweet!
         }
 
         if (window.location.href === "https://news.ycombinator.com/news") {
             const title = thing.getElementsByClassName("titleline");
             if (title.length === 1) {
-                const actual_title = (title[0].innerText || title[0].textContent);
+                const actual_title = title[0].textContent;
                 const is_boring = boring_topics.some(function (topic) {
                     return actual_title.toLowerCase().includes(topic.toLowerCase());
                 });
@@ -266,6 +266,8 @@ const boring_topics = [
             }
         }
     });
+    // One rule for all: each inserted rule restyles the whole page.
+    if (tweets.length) GM_addStyle(`${tweets.join(",\n")} { background: red !important; display: none !important; }`);
 })();
 
 /* ---------- boot ---------- */

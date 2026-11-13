@@ -3,7 +3,7 @@
 // @namespace    https://github.com/toothbrush/bow-killfile.gist
 // @updateURL    https://raw.githubusercontent.com/toothbrush/bow-killfile.gist/main/BOW-killfile.user.js
 // @downloadURL  https://raw.githubusercontent.com/toothbrush/bow-killfile.gist/main/BOW-killfile.user.js
-// @version      0.81
+// @version      0.82
 // @description  block trolls
 // @author       toothbrush
 // @match        https://news.ycombinator.com/item*
@@ -54,6 +54,9 @@ const killfile = new SyncedFile({
 });
 
 let effectiveSet = new Set();
+
+// HN's author links carry no class; comment bodies link to users absolutely.
+const USER_LINK = 'a[href^="user?id="]';
 
 function canWrite() { return killfile.canWrite(); }
 
@@ -129,7 +132,7 @@ function rebuildHideStyle() {
     }
     const selectors = [];
     [].forEach.call(document.getElementsByClassName("athing"), function (thing) {
-        const maybeUser = thing.getElementsByClassName("hnuser");
+        const maybeUser = thing.querySelectorAll(".comhead " + USER_LINK);
         if (maybeUser.length === 1 && thing.id) {
             const username = maybeUser[0].textContent;
             // CSS-escape the numeric id (https://mothereff.in/css-escapes)
@@ -143,7 +146,7 @@ function rebuildHideStyle() {
 
 function addMuteButtons() {
     if (!canWrite()) return;
-    [].forEach.call(document.getElementsByClassName("hnuser"), function (el) {
+    [].forEach.call(document.querySelectorAll(`.comhead ${USER_LINK}, .subtext ${USER_LINK}`), function (el) {
         if (el.getAttribute("data-bow-mute")) return;
         el.setAttribute("data-bow-mute", "1");
         const username = el.textContent;

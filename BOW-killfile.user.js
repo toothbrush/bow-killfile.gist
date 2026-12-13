@@ -3,7 +3,7 @@
 // @namespace    https://github.com/toothbrush/bow-killfile.gist
 // @updateURL    https://raw.githubusercontent.com/toothbrush/bow-killfile.gist/main/BOW-killfile.user.js
 // @downloadURL  https://raw.githubusercontent.com/toothbrush/bow-killfile.gist/main/BOW-killfile.user.js
-// @version      0.84
+// @version      0.85
 // @description  block trolls
 // @author       toothbrush
 // @match        https://news.ycombinator.com/item*
@@ -262,10 +262,22 @@ GM_addStyle(`::selection { color: black; background: yellow; }`);
 GM_addStyle(`@media (hover: none) { .commtext:hover { color: black !important; } }`);
 GM_addStyle(`tr.spacer + tr.spacer { background: grey !important; display: none !important; }`);
 GM_addStyle(`body { background: black !important; }`);
-// Synthesised dark mode: HN is light-only. Everything inverts, including the
-// root background and the black body, so both are set to white here.
-GM_addStyle(`@media (prefers-color-scheme: dark) { html { filter: invert(1) hue-rotate(180deg); background: #fff; } body { background: white !important; } }`);
-GM_addStyle(`@media (prefers-color-scheme: dark) { img, picture, video, iframe { filter: invert(1) hue-rotate(180deg); } }`);
+GM_addStyle(`@media (prefers-color-scheme: dark) {
+  #hnmain { background-color: #1a1a1a !important; }
+  a:link, .c00, .c00 a:link, .admin td { color: #dddddd; }
+  .pagetop a:link, .pagetop a:visited { color: #000000; }
+  .c5a, .c5a a:link, .c5a a:visited { color: #a5a5a5; }
+  .c73, .c73 a:link, .c73 a:visited { color: #8c8c8c; }
+  .c82, .c82 a:link, .c82 a:visited { color: #7d7d7d; }
+  .c88, .c88 a:link, .c88 a:visited { color: #777777; }
+  .c9c, .c9c a:link, .c9c a:visited { color: #636363; }
+  .cae, .cae a:link, .cae a:visited { color: #515151; }
+  .cbe, .cbe a:link, .cbe a:visited { color: #414141; }
+  .cce, .cce a:link, .cce a:visited { color: #313131; }
+  .cdd, .cdd a:link, .cdd a:visited { color: #222222; }
+  textarea, input[type=text], input[type=password] { background: #222222; color: #dddddd; border: 1px solid #444444; }
+}`);
+GM_addStyle(`@media (prefers-color-scheme: dark) and (hover: none) { .commtext:hover { color: #dddddd !important; } }`);
 
 /* ---------- kill horizontal scroll ---------- */
 

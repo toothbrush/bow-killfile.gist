@@ -7,6 +7,7 @@ AmericanChopper
 AnhTho_FR  # commercial spam
 AtlasBarfed
 Banana699  # doesn't like Lisp
+BatchJob  # https://news.ycombinator.com/item?id=50883907
 CamperBob
 CamperBob2
 ChadNauseam  # https://news.ycombinator.com/item?id=48592626

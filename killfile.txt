@@ -23,6 +23,7 @@ Gordonjcp
 HN_is_for_gemes  # sheesh
 Invictus0
 Jensson
+jsmo  # https://news.ycombinator.com/item?id=50928912
 nreece
 PaulHoule
 RadixDLT

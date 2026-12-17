@@ -26,6 +26,7 @@ Jensson
 jsmo  # https://news.ycombinator.com/item?id=50928912
 nreece
 PaulHoule
+pmarreck  # https://news.ycombinator.com/item?id=50928798
 RadixDLT
 sam345  # https://news.ycombinator.com/item?id=50873114
 SemanticStrengh
